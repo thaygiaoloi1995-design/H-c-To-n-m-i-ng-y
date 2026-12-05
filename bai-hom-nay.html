@@ -88,6 +88,25 @@
     .msg a { text-decoration: underline; font-weight: 700; }
     [hidden] { display: none !important; }
 
+    /* Khung hình vẽ */
+    details.hinh { margin-top: 18px; border: 1.5px dashed #FFC9A3; border-radius: 16px; padding: 12px 16px; }
+    details.hinh > summary { cursor: pointer; font-weight: 700; color: var(--main-dark); }
+    .hinh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    .hinh textarea { width: 100%; min-height: 190px; padding: 12px; border-radius: 12px; border: 1.5px solid #F5D9C6; font: 14px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); resize: vertical; }
+    .hinh textarea:focus { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+    .xem-truoc { min-height: 190px; border-radius: 12px; background: #fff; border: 1.5px solid var(--line); display: grid; place-items: center; padding: 6px; color: var(--muted); font-size: .9rem; text-align: center; }
+    .loi-ve { color: #B42318; font-size: .85rem; margin-top: 6px; white-space: pre-line; }
+    .vi-du { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .vi-du button { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--tint); font-family: inherit; font-size: .82rem; cursor: pointer; color: var(--ink); }
+    .vi-du button:hover { border-color: var(--main); }
+    details.hd { margin-top: 12px; font-size: .88rem; }
+    details.hd summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+    .bang-lenh { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .bang-lenh td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .bang-lenh code { font: 13px ui-monospace, Consolas, monospace; background: var(--tint); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+    .nop-hinh { margin-top: 8px; text-align: center; }
+    @media (max-width: 640px) { .hinh-grid { grid-template-columns: 1fr; } }
+
     /* Bài đã nộp */
     .nop { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
     .nop-head { display: flex; justify-content: space-between; font-size: .88rem; color: var(--muted); margin-bottom: 6px; }
@@ -147,6 +166,23 @@
       <div class="toolbar" id="thanh-ky-hieu"></div>
       <div id="cac-buoc"></div>
 
+      <details class="hinh" id="khung-hinh">
+        <summary>📐 Hình vẽ (không bắt buộc)</summary>
+        <div class="hinh-grid">
+          <div>
+            <textarea id="lenh-ve" spellcheck="false" placeholder="Mỗi dòng một lệnh, ví dụ:&#10;tamgiac ABC&#10;duongcao AH BC&#10;trungdiem M BC&#10;doan AM"></textarea>
+            <div class="loi-ve" id="loi-ve"></div>
+          </div>
+          <div class="xem-truoc" id="xem-truoc">Hình sẽ hiện ở đây khi bạn gõ lệnh</div>
+        </div>
+        <div class="vi-du" id="vi-du"></div>
+        <details class="hd">
+          <summary>📖 Danh sách lệnh vẽ</summary>
+          <table class="bang-lenh" id="bang-lenh"></table>
+          <p class="hint">Tên điểm viết IN HOA. Tọa độ viết A(1;2), số thập phân dùng dấu phẩy hoặc chấm đều được. Dòng bắt đầu bằng # là ghi chú.</p>
+        </details>
+      </details>
+
       <div class="actions">
         <button class="btn btn-ghost" id="nut-them">+ Thêm bước</button>
         <button class="btn btn-primary" id="nut-nop">Nộp bài</button>
@@ -155,7 +191,7 @@
         Mỗi dòng là một bước. Nhấn <kbd>Enter</kbd> để xuống bước mới.
         Gõ nhanh: <kbd>/</kbd> phân số, <kbd>^</kbd> số mũ, <kbd>sqrt</kbd> căn,
         <kbd>goc</kbd> ∠, <kbd>tamgiac</kbd> △, <kbd>vuong</kbd> ⊥, <kbd>songsong</kbd> ∥,
-        <kbd>thuoc</kbd> ∈, <kbd>suyra</kbd> ⇒, <kbd>vecto</kbd> vectơ.
+        <kbd>thuoc</kbd> ∈, <kbd>suyra</kbd> ⇒, <kbd>vecto</kbd> vectơ, <kbd>hoac</kbd> chữ "hoặc".
         Bấm biểu tượng bàn phím ⌨ trong ô để mở bàn phím toán có thêm phím Hình học và Tập hợp.
       </p>
       <p class="msg" id="thong-bao" hidden></p>
@@ -174,6 +210,7 @@
   <!-- Supabase và file kết nối dùng chung (khóa nằm trong js/ket-noi.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/ket-noi.js"></script>
+  <script src="js/ve-hinh.js"></script>
 
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
@@ -227,6 +264,11 @@
         ['Tích phân', '\\int_{#?}^{#?}#0\\,dx'], ['Nguyên hàm', '\\int #0\\,dx'],
         ['Dấu tích phân', '\\int'], ['dx', '\\,dx'], ['Vô cực', '\\infty']
       ],
+      'Từ nối': [
+        ['hoặc', '\\text{ hoặc }'], ['và', '\\text{ và }'], ['vậy', '\\text{Vậy }'], ['nên', '\\text{ nên }'],
+        ['với', '\\text{ với }'], ['khi', '\\text{ khi }'], ['(loại)', '\\text{ (loại)}'], ['(thỏa mãn)', '\\text{ (thỏa mãn)}'],
+        ['Tập nghiệm', 'S=\\left\\{#0\\right\\}'], ['Chữ tự do', '\\text{#0}']
+      ],
       'Chữ Hy Lạp': [
         ['alpha', '\\alpha'], ['beta', '\\beta'], ['gamma', '\\gamma'], ['delta', '\\delta'],
         ['epsilon', '\\varepsilon'], ['theta', '\\theta'], ['lambda', '\\lambda'], ['mu', '\\mu'],
@@ -241,7 +283,8 @@
       dongdang: '\\backsim', bangnhau: '\\cong', vecto: '\\overrightarrow{#?}',
       thuoc: '\\in', ngoai: '\\notin', tapcon: '\\subset', giao: '\\cap', hop: '\\cup', rong: '\\varnothing',
       suyra: '\\Rightarrow', tuongduong: '\\Leftrightarrow', xapxi: '\\approx', khac: '\\ne',
-      voimoi: '\\forall', tontai: '\\exists'
+      voimoi: '\\forall', tontai: '\\exists',
+      hoac: '\\text{ hoặc }', loai: '\\text{ (loại)}', thoaman: '\\text{ (thỏa mãn)}'
     };
 
     // Thêm 2 trang Hình học và Tập hợp vào bàn phím ảo của MathLive
@@ -382,6 +425,39 @@
       hienNhom('Cơ bản');
     }
 
+    // ---------- Hình vẽ ----------
+    let henGio = null;
+    function capNhatHinh() {
+      const lenh = document.getElementById('lenh-ve').value;
+      const kq = VeHinh.ve(lenh);
+      document.getElementById('xem-truoc').innerHTML = kq.svg || 'Hình sẽ hiện ở đây khi bạn gõ lệnh';
+      document.getElementById('loi-ve').textContent = kq.loi.join('\n');
+      return kq;
+    }
+
+    function taoKhungHinh() {
+      const o = document.getElementById('lenh-ve');
+      o.addEventListener('input', () => { clearTimeout(henGio); henGio = setTimeout(capNhatHinh, 250); });
+
+      const viDu = document.getElementById('vi-du');
+      Object.entries(VeHinh.VI_DU).forEach(([ten, lenh]) => {
+        const nut = document.createElement('button');
+        nut.type = 'button';
+        nut.textContent = ten;
+        nut.addEventListener('click', () => { o.value = lenh; capNhatHinh(); });
+        viDu.appendChild(nut);
+      });
+
+      document.getElementById('bang-lenh').innerHTML = VeHinh.HUONG_DAN
+        .map(([lenh, y]) => `<tr><td><code>${anToan(lenh)}</code></td><td>${anToan(y)}</td></tr>`).join('');
+    }
+
+    function xoaHinh() {
+      document.getElementById('lenh-ve').value = '';
+      capNhatHinh();
+      document.getElementById('khung-hinh').open = false;
+    }
+
     // ---------- Nộp bài ----------
     async function nopBai() {
       const cacBuoc = [...document.querySelectorAll('#cac-buoc math-field')]
@@ -397,6 +473,11 @@
         return thongBao('thong-bao', `Bước ${buocThieu + 1} còn ô trống chưa điền.`, 'loi');
       }
 
+      const lenhVe = document.getElementById('lenh-ve').value.trim();
+      if (lenhVe && capNhatHinh().loi.length) {
+        return thongBao('thong-bao', 'Hình vẽ còn lỗi, hãy sửa các dòng báo đỏ trong khung Hình vẽ.', 'loi');
+      }
+
       const { data: { session } } = await db.auth.getSession();
       if (!session) {
         const o = document.getElementById('thong-bao');
@@ -409,16 +490,16 @@
       const nut = document.getElementById('nut-nop');
       nut.disabled = true;
       nut.textContent = 'Đang nộp…';
-      const { error } = await db.from('submissions').insert({
-        problem_id: deDangChon.id,
-        cac_buoc: cacBuoc
-      });
+      const baiNop = { problem_id: deDangChon.id, cac_buoc: cacBuoc };
+      if (lenhVe) baiNop.hinh_ve = lenhVe;   // chỉ gửi khi có vẽ hình
+      const { error } = await db.from('submissions').insert(baiNop);
       nut.disabled = false;
       nut.textContent = 'Nộp bài';
 
       if (error) return thongBao('thong-bao', dichLoi(error), 'loi');
 
       lamMoiOGiai();
+      xoaHinh();
       thongBao('thong-bao', `✅ Đã nộp ${cacBuoc.length} bước. Phần chấm điểm sẽ có ở Giai đoạn 5.`, 'ok');
       taiBaiDaNop();
     }
@@ -430,7 +511,7 @@
 
       const { data, error } = await db
         .from('submissions')
-        .select('id, cac_buoc, diem, created_at')
+        .select('id, cac_buoc, hinh_ve, diem, created_at')
         .eq('problem_id', deDangChon.id)
         .order('created_at', { ascending: false });
 
@@ -443,6 +524,7 @@
             <b>${bai.diem === null ? '⏳ Chờ chấm' : 'Điểm: ' + bai.diem}</b>
           </div>
           <ol>${(bai.cac_buoc || []).map(b => `<li>${latexThanhHTML(String(b))}</li>`).join('')}</ol>
+          ${bai.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(bai.hinh_ve).svg}</div>` : ''}
         </div>`).join('');
       khung.hidden = false;
     }
@@ -463,6 +545,7 @@
         el.classList.toggle('active', Number(el.dataset.id) === de.id));
       document.getElementById('khung-loi-giai').hidden = false;
       lamMoiOGiai();
+      xoaHinh();
       taiBaiDaNop();
     }
 
@@ -475,6 +558,7 @@
       const ngay = homNay();
       document.getElementById('ngay').textContent = 'Ngày ' + dinhDangNgay(ngay);
       taoThanhKyHieu();
+      taoKhungHinh();
       customElements.whenDefined('math-field').then(caiBanPhimAo);
       document.getElementById('nut-them').addEventListener('click', () => {
         const cuoi = document.querySelector('#cac-buoc .step:last-child');
