@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đặt lại mật khẩu · Học toán mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --main: #FF7A1A; --main-dark: #E25E00; --accent: #FF4F81; --sun: #FFC93C; --mint: #16C79A;
+      --ink: #2B1D16; --muted: #7A6358; --tint: #FFF6EE; --line: #FFE3CC;
+      --shadow: 0 14px 40px rgba(255, 122, 26, 0.16);
+      --grad: linear-gradient(120deg, var(--accent) 0%, var(--main) 55%, var(--sun) 100%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: var(--ink); background: var(--tint); line-height: 1.6; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    .nav { background: #fff; border-bottom: 1px solid var(--line); }
+    .nav-inner { width: min(960px, 92%); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; height: 64px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+    .logo b { color: var(--main); }
+    .back { color: var(--main); font-weight: 600; }
+
+    .box { width: min(440px, 92%); margin: 48px auto 60px; background: #fff; border-radius: 24px; padding: 32px; box-shadow: var(--shadow); }
+    .box.wide { width: min(640px, 92%); }
+    h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    .sub { color: var(--muted); margin-bottom: 22px; }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--tint); border-radius: 14px; padding: 5px; margin-bottom: 24px; }
+    .tab { border: none; background: none; padding: 10px; border-radius: 10px; font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .tab.active { background: #fff; color: var(--main-dark); box-shadow: 0 3px 10px rgba(255, 122, 26, .15); }
+
+    label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
+    input { width: 100%; padding: 13px 16px; border-radius: 12px; border: 1.5px solid #F5D9C6; font-family: inherit; font-size: 1rem; margin-bottom: 16px; color: var(--ink); }
+    input:focus { outline: none; border-color: var(--main); box-shadow: 0 0 0 4px rgba(255, 122, 26, .15); }
+    .btn { display: inline-block; width: 100%; padding: 13px 24px; border-radius: 999px; border: 2px solid transparent; font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; text-align: center; transition: transform .15s, opacity .15s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:disabled { opacity: .6; cursor: wait; transform: none; }
+    .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 22px rgba(255, 79, 129, .3); }
+    .btn-ghost { background: #fff; color: var(--main-dark); border-color: var(--main); }
+    .link { color: var(--main-dark); font-weight: 600; background: none; border: none; font-family: inherit; font-size: .92rem; cursor: pointer; }
+    .row-end { text-align: right; margin: -6px 0 16px; }
+    .center { text-align: center; margin-top: 18px; }
+
+    .msg { padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; font-size: .95rem; }
+    .msg.ok { background: #E7FAF3; color: #0B7A5E; }
+    .msg.loi { background: #FFECEC; color: #B42318; }
+    .msg.tin { background: #FFF7E1; color: #7A5A00; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="logo">
+      <svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true">
+        <defs><linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC93C"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient></defs>
+        <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg3)"/>
+        <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+          <line x1="24" y1="7" x2="24" y2="12"/><line x1="10" y1="14" x2="13.5" y2="17.5"/><line x1="38" y1="14" x2="34.5" y2="17.5"/>
+          <line x1="6" y1="28" x2="10.5" y2="28"/><line x1="42" y1="28" x2="37.5" y2="28"/>
+        </g>
+        <circle cx="24" cy="29" r="11" fill="#fff"/>
+        <text x="24" y="34.5" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#FF7A1A">π</text>
+      </svg>
+        <span>Học toán <b>mỗi ngày</b></span>
+      </a>
+      <a href="index.html" class="back">← Trang chủ</a>
+    </div>
+  </header>
+
+  <main class="box">
+    <h1>Đặt mật khẩu mới 🔑</h1>
+    <p class="sub">Nhập mật khẩu mới cho tài khoản của bạn.</p>
+
+    <p class="msg" id="thong-bao" hidden></p>
+
+    <form id="form-mat-khau-moi" hidden>
+      <label for="mk-moi">Mật khẩu mới (ít nhất 6 ký tự)</label>
+      <input type="password" id="mk-moi" required minlength="6" autocomplete="new-password">
+      <label for="mk-nhap-lai">Nhập lại mật khẩu mới</label>
+      <input type="password" id="mk-nhap-lai" required minlength="6" autocomplete="new-password">
+      <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+    </form>
+
+    <div class="center" id="khoi-xong" hidden>
+      <a href="tai-khoan.html" class="btn btn-primary">Vào trang tài khoản</a>
+    </div>
+  </main>
+
+  <!-- Thư viện Supabase, rồi file kết nối dùng chung -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/ket-noi.js"></script>
+  <script>
+    const form = document.getElementById('form-mat-khau-moi');
+    thongBao('thong-bao', 'Đang kiểm tra link…', 'tin');
+
+    // Link trong email đăng nhập tạm thời cho bạn để đổi mật khẩu
+    function sanSang() {
+      thongBao('thong-bao', '');
+      form.hidden = false;
+    }
+    db.auth.onAuthStateChange((suKien, phien) => {
+      if (suKien === 'PASSWORD_RECOVERY' || phien) sanSang();
+    });
+    setTimeout(async () => {
+      const { data } = await db.auth.getSession();
+      if (data.session) return sanSang();
+      if (form.hidden) {
+        thongBao('thong-bao', 'Link không hợp lệ hoặc đã hết hạn. Hãy vào trang Đăng nhập → Quên mật khẩu để gửi lại.', 'loi');
+      }
+    }, 2500);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const moi = document.getElementById('mk-moi').value;
+      if (moi !== document.getElementById('mk-nhap-lai').value) {
+        return thongBao('thong-bao', 'Hai mật khẩu chưa giống nhau.', 'loi');
+      }
+      const nut = form.querySelector('button');
+      nut.disabled = true;
+      const { error } = await db.auth.updateUser({ password: moi });
+      nut.disabled = false;
+      if (error) return thongBao('thong-bao', dichLoi(error), 'loi');
+      form.hidden = true;
+      document.getElementById('khoi-xong').hidden = false;
+      thongBao('thong-bao', '✅ Đã đổi mật khẩu thành công!', 'ok');
+    });
+  </script>
+</body>
+</html>
