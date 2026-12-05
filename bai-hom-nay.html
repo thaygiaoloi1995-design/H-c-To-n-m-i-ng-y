@@ -49,10 +49,14 @@
     .problem { font-size: 1.3rem; font-weight: 500; }
     .problem .katex { font-size: 1.15em; }
 
-    /* Thanh nút ký hiệu nhanh */
-    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .toolbar button { min-width: 44px; padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; cursor: pointer; color: var(--ink); }
-    .toolbar button:hover { border-color: var(--main); background: var(--tint); }
+    /* Bảng ký hiệu theo nhóm */
+    .nhom-tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .nhom-tab button { padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-size: .88rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .nhom-tab button.active { background: var(--main); border-color: var(--main); color: #fff; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding: 10px; background: var(--tint); border-radius: 14px; }
+    .toolbar button { min-width: 46px; height: 42px; padding: 0 8px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: .95rem; cursor: pointer; color: var(--ink); }
+    .toolbar button:hover { border-color: var(--main); }
+    .toolbar .katex { font-size: 1em; }
 
     /* Các dòng lời giải */
     .step { display: grid; grid-template-columns: 70px 1fr 36px; gap: 10px; align-items: center; margin-bottom: 10px; }
@@ -139,6 +143,7 @@
     <section class="card" id="khung-loi-giai" hidden>
       <h2>✍️ Lời giải của bạn</h2>
 
+      <div class="nhom-tab" id="nhom-tab"></div>
       <div class="toolbar" id="thanh-ky-hieu"></div>
       <div id="cac-buoc"></div>
 
@@ -147,8 +152,11 @@
         <button class="btn btn-primary" id="nut-nop">Nộp bài</button>
       </div>
       <p class="hint">
-        Mỗi dòng là một bước biến đổi. Nhấn <kbd>Enter</kbd> để xuống bước mới.
-        Gõ <kbd>/</kbd> để tạo phân số, <kbd>^</kbd> để viết số mũ, gõ chữ <kbd>sqrt</kbd> để ra dấu căn.
+        Mỗi dòng là một bước. Nhấn <kbd>Enter</kbd> để xuống bước mới.
+        Gõ nhanh: <kbd>/</kbd> phân số, <kbd>^</kbd> số mũ, <kbd>sqrt</kbd> căn,
+        <kbd>goc</kbd> ∠, <kbd>tamgiac</kbd> △, <kbd>vuong</kbd> ⊥, <kbd>songsong</kbd> ∥,
+        <kbd>thuoc</kbd> ∈, <kbd>suyra</kbd> ⇒, <kbd>vecto</kbd> vectơ.
+        Bấm biểu tượng bàn phím ⌨ trong ô để mở bàn phím toán có thêm phím Hình học và Tập hợp.
       </p>
       <p class="msg" id="thong-bao" hidden></p>
     </section>
@@ -170,15 +178,88 @@
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
 
-    // Các nút ký hiệu nhanh: [chữ trên nút, mã LaTeX chèn vào]
-    // #@ = phần đang chọn, #? và #0 = ô trống để điền tiếp
-    const KY_HIEU = [
-      ['a⁄b', '\\frac{#@}{#?}'], ['√', '\\sqrt{#0}'], ['ⁿ√', '\\sqrt[#?]{#0}'],
-      ['x²', '#@^{2}'], ['xⁿ', '#@^{#?}'], ['xₙ', '#@_{#?}'],
-      ['( )', '\\left(#0\\right)'], ['±', '\\pm'], ['≠', '\\ne'],
-      ['≤', '\\le'], ['≥', '\\ge'], ['⇒', '\\Rightarrow'], ['⇔', '\\Leftrightarrow'],
-      ['Δ', '\\Delta'], ['π', '\\pi'], ['∞', '\\infty'], ['{', '\\begin{cases}#0\\\\#?\\end{cases}']
-    ];
+    // ===================================================================
+    // BẢNG KÝ HIỆU: [tên hiện khi rê chuột, mã LaTeX chèn vào, (tùy chọn) hình mẫu trên nút]
+    // #@ = phần đang chọn/vừa gõ, #? và #0 = ô trống để điền tiếp
+    // Muốn thêm ký hiệu: thêm một dòng ['Tên', 'mã LaTeX'] vào nhóm phù hợp
+    // ===================================================================
+    const NHOM_KY_HIEU = {
+      'Cơ bản': [
+        ['Phân số', '\\frac{#@}{#?}'], ['Căn bậc hai', '\\sqrt{#0}'], ['Căn bậc n', '\\sqrt[#?]{#0}'],
+        ['Bình phương', '#@^{2}'], ['Lũy thừa', '#@^{#?}'], ['Chỉ số dưới', '#@_{#?}'],
+        ['Ngoặc tròn', '\\left(#0\\right)'], ['Ngoặc vuông', '\\left[#0\\right]'], ['Giá trị tuyệt đối', '\\left|#0\\right|'],
+        ['Cộng trừ', '\\pm'], ['Nhân', '\\times'], ['Chia', '\\div'], ['Chấm nhân', '\\cdot'],
+        ['Khác', '\\ne'], ['Xấp xỉ', '\\approx'], ['Nhỏ hơn hoặc bằng', '\\le'], ['Lớn hơn hoặc bằng', '\\ge'],
+        ['Phần trăm', '\\%'], ['Vô cực', '\\infty']
+      ],
+      'Đại số': [
+        ['Hệ 2 phương trình', '\\begin{cases}#0\\\\#?\\end{cases}'],
+        ['Hệ 3 phương trình', '\\begin{cases}#0\\\\#?\\\\#?\\end{cases}'],
+        ['Hoặc (ngoặc vuông)', '\\left[\\begin{array}{l}#0\\\\#?\\end{array}\\right.'],
+        ['Suy ra', '\\Rightarrow'], ['Tương đương', '\\Leftrightarrow'], ['Mũi tên', '\\to'],
+        ['Delta', '\\Delta'], ["Delta phẩy", "\\Delta'"], ['Nghiệm x₁, x₂', 'x_{1,2}'],
+        ['Logarit cơ số', '\\log_{#?}\\left(#0\\right)'], ['Logarit tự nhiên', '\\ln\\left(#0\\right)'], ['Mũ e', 'e^{#?}'],
+        ['Giai thừa', '#@!'], ['Tổ hợp', 'C_{#?}^{#?}'], ['Chỉnh hợp', 'A_{#?}^{#?}'],
+        ['Tổng sigma', '\\sum_{#?}^{#?}'], ['Phần nguyên', '\\left\\lfloor #0\\right\\rfloor']
+      ],
+      'Hình học': [
+        ['Góc', '\\angle'], ['Góc có mũ', '\\widehat{#0}', '\\widehat{ABC}'], ['Tam giác', '\\triangle'],
+        ['Độ', '^{\\circ}', '60^{\\circ}'], ['Vuông góc', '\\perp'], ['Song song', '\\parallel'],
+        ['Đồng dạng', '\\backsim'], ['Bằng nhau (trùng khít)', '\\cong'],
+        ['Đoạn thẳng', '\\overline{#0}', '\\overline{AB}'], ['Vectơ', '\\overrightarrow{#0}', '\\overrightarrow{AB}'], ['Độ dài vectơ', '\\left|\\overrightarrow{#0}\\right|', '|\\overrightarrow{AB}|'],
+        ['Cung', '\\overset{\\frown}{#0}', '\\overset{\\frown}{AB}'], ['Đường tròn', '\\odot'], ['Hình vuông', '\\square'],
+        ['Thuộc', '\\in'], ['Giao', '\\cap'], ['Phẩy (A phẩy)', "#@'", "A'"],
+        ['Pi', '\\pi'], ['Tích vô hướng', '\\overrightarrow{#0}\\cdot\\overrightarrow{#?}', '\\vec{a}\\cdot\\vec{b}']
+      ],
+      'Tập hợp & logic': [
+        ['Thuộc', '\\in'], ['Không thuộc', '\\notin'], ['Tập con', '\\subset'], ['Không là tập con', '\\not\\subset'],
+        ['Tập con hoặc bằng', '\\subseteq'], ['Giao', '\\cap'], ['Hợp', '\\cup'], ['Hiệu', '\\setminus'],
+        ['Tập rỗng', '\\varnothing'], ['Tập hợp', '\\left\\{#0\\right\\}'],
+        ['Số tự nhiên', '\\mathbb{N}'], ['Số tự nhiên khác 0', '\\mathbb{N}^*'], ['Số nguyên', '\\mathbb{Z}'],
+        ['Số hữu tỉ', '\\mathbb{Q}'], ['Số thực', '\\mathbb{R}'],
+        ['Đoạn', '\\left[#0;#?\\right]'], ['Khoảng', '\\left(#0;#?\\right)'], ['Nửa khoảng', '\\left[#0;#?\\right)'],
+        ['Với mọi', '\\forall'], ['Tồn tại', '\\exists'], ['Phủ định', '\\overline{#0}', '\\overline{P}']
+      ],
+      'Lượng giác & giải tích': [
+        ['sin', '\\sin'], ['cos', '\\cos'], ['tan', '\\tan'], ['cot', '\\cot'], ['sin bình phương', '\\sin^2'],
+        ['Giới hạn', '\\lim_{#?\\to#?}'], ['x dần tới vô cực', 'x\\to+\\infty'],
+        ['Đạo hàm', "#@'"], ["f'(x)", "f'\\left(x\\right)"],
+        ['Tích phân', '\\int_{#?}^{#?}#0\\,dx'], ['Nguyên hàm', '\\int #0\\,dx'],
+        ['Dấu tích phân', '\\int'], ['dx', '\\,dx'], ['Vô cực', '\\infty']
+      ],
+      'Chữ Hy Lạp': [
+        ['alpha', '\\alpha'], ['beta', '\\beta'], ['gamma', '\\gamma'], ['delta', '\\delta'],
+        ['epsilon', '\\varepsilon'], ['theta', '\\theta'], ['lambda', '\\lambda'], ['mu', '\\mu'],
+        ['pi', '\\pi'], ['rho', '\\rho'], ['sigma', '\\sigma'], ['phi', '\\varphi'], ['omega', '\\omega'],
+        ['Delta', '\\Delta'], ['Omega', '\\Omega'], ['Sigma', '\\Sigma']
+      ]
+    };
+
+    // Phím tắt gõ bằng chữ không dấu (gõ xong tự đổi thành ký hiệu)
+    const PHIM_TAT = {
+      goc: '\\angle', tamgiac: '\\triangle', vuong: '\\perp', songsong: '\\parallel',
+      dongdang: '\\backsim', bangnhau: '\\cong', vecto: '\\overrightarrow{#?}',
+      thuoc: '\\in', ngoai: '\\notin', tapcon: '\\subset', giao: '\\cap', hop: '\\cup', rong: '\\varnothing',
+      suyra: '\\Rightarrow', tuongduong: '\\Leftrightarrow', xapxi: '\\approx', khac: '\\ne',
+      voimoi: '\\forall', tontai: '\\exists'
+    };
+
+    // Thêm 2 trang Hình học và Tập hợp vào bàn phím ảo của MathLive
+    function caiBanPhimAo() {
+      const thanhHang = (ds) => {
+        const hang = [];
+        for (let i = 0; i < ds.length; i += 7) {
+          hang.push(ds.slice(i, i + 7).map(([ten, latex]) => ({ latex, tooltip: ten })));
+        }
+        return hang;
+      };
+      window.mathVirtualKeyboard.layouts = [
+        'numeric', 'symbols',
+        { label: 'Hình học', tooltip: 'Ký hiệu hình học', rows: thanhHang(NHOM_KY_HIEU['Hình học']) },
+        { label: 'Tập hợp', tooltip: 'Tập hợp và logic', rows: thanhHang(NHOM_KY_HIEU['Tập hợp & logic']) },
+        'alphabetic', 'greek'
+      ];
+    }
 
     let deDangChon = null;   // đề đang hiển thị
     let oDangGo = null;      // ô math-field vừa được bấm vào
@@ -229,6 +310,10 @@
 
       const o = dong.querySelector('math-field');
       o.value = noiDung;
+      // Giữ phím tắt sẵn có của MathLive (sin, cos, pi, alpha, sqrt, ...) và thêm phím tắt tiếng Việt
+      customElements.whenDefined('math-field').then(() => {
+        o.inlineShortcuts = { ...o.inlineShortcuts, ...PHIM_TAT };
+      });
       o.addEventListener('focusin', () => (oDangGo = o));
 
       // Enter: xuống bước mới. Backspace ở ô trống: xóa bước, lùi lên bước trên
@@ -262,13 +347,17 @@
       themBuoc();
     }
 
-    function taoThanhKyHieu() {
+    function hienNhom(tenNhom) {
+      document.querySelectorAll('#nhom-tab button').forEach(b => b.classList.toggle('active', b.textContent === tenNhom));
       const thanh = document.getElementById('thanh-ky-hieu');
-      KY_HIEU.forEach(([chu, latex]) => {
+      thanh.innerHTML = '';
+      NHOM_KY_HIEU[tenNhom].forEach(([ten, latex, hinhNut]) => {
         const nut = document.createElement('button');
         nut.type = 'button';
-        nut.textContent = chu;
-        nut.title = latex.replace(/#[@?0]/g, '□');
+        nut.title = ten;
+        // Vẽ hình ký hiệu trên nút bằng KaTeX (ô trống thay bằng chữ a, b cho dễ hiểu)
+        const mau = hinhNut || latex.replace(/#@|#0/g, 'a').replace(/#\?/g, 'b');
+        nut.innerHTML = latexThanhHTML(mau);
         // mousedown + preventDefault: giữ con trỏ trong ô đang gõ
         nut.addEventListener('mousedown', (e) => e.preventDefault());
         nut.addEventListener('click', () => {
@@ -279,6 +368,18 @@
         });
         thanh.appendChild(nut);
       });
+    }
+
+    function taoThanhKyHieu() {
+      const hangTab = document.getElementById('nhom-tab');
+      Object.keys(NHOM_KY_HIEU).forEach(tenNhom => {
+        const nut = document.createElement('button');
+        nut.type = 'button';
+        nut.textContent = tenNhom;
+        nut.addEventListener('click', () => hienNhom(tenNhom));
+        hangTab.appendChild(nut);
+      });
+      hienNhom('Cơ bản');
     }
 
     // ---------- Nộp bài ----------
@@ -374,6 +475,7 @@
       const ngay = homNay();
       document.getElementById('ngay').textContent = 'Ngày ' + dinhDangNgay(ngay);
       taoThanhKyHieu();
+      customElements.whenDefined('math-field').then(caiBanPhimAo);
       document.getElementById('nut-them').addEventListener('click', () => {
         const cuoi = document.querySelector('#cac-buoc .step:last-child');
         themBuoc(cuoi);
