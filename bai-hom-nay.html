@@ -114,6 +114,18 @@
     .nop ol { padding-left: 22px; }
     .nop li { margin: 4px 0; }
 
+    .nop-head b.diem { font-size: 1.05rem; }
+    .nop li { margin: 6px 0; }
+    .nop li.dung::marker { color: #0B7A5E; }
+    .nop li .dau { display: inline-block; width: 22px; font-weight: 800; }
+    .nop li.dung .dau { color: #0B7A5E; } .nop li.sai .dau { color: #B42318; } .nop li.thieu .dau { color: #B7791F; }
+    .nop li.sai { background: #FFF3F3; border-radius: 8px; padding: 2px 6px; }
+    .nop .nx-buoc { display: block; font-size: .85rem; color: var(--muted); margin-left: 22px; }
+    .nop .nx-chung { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--tint); font-size: .93rem; }
+    .nop .nx-chung p + p { margin-top: 4px; }
+    .nop .ghi-chu { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+    .nut-cham { margin-top: 8px; padding: 6px 14px; border-radius: 99px; border: 1.5px solid var(--main); background: #fff; color: var(--main-dark); font-family: inherit; font-weight: 700; cursor: pointer; }
+
     /* Danh sách bài */
     .list { display: grid; gap: 12px; margin-bottom: 60px; }
     .item { background: #fff; border-radius: 16px; padding: 14px 18px; box-shadow: 0 4px 14px rgba(255, 122, 26, .08); cursor: pointer; border: 2px solid transparent; }
@@ -214,6 +226,13 @@
 
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
+
+    // Địa chỉ hàm chấm bài trên Netlify.
+    // Khi chạy thử bằng Live Server (127.0.0.1) thì gọi sang trang Netlify thật.
+    // NẾU ĐỔI TÊN TRANG NETLIFY, sửa link ở dòng dưới cho đúng.
+    const LINK_NETLIFY = 'https://strong-toffee-34d962.netlify.app';
+    const LA_MAY_NHA = ['127.0.0.1', 'localhost'].includes(location.hostname);
+    const DIA_CHI_CHAM_BAI = (LA_MAY_NHA ? LINK_NETLIFY : '') + '/api/cham-bai';
 
     // ===================================================================
     // BẢNG KÝ HIỆU: [tên hiện khi rê chuột, mã LaTeX chèn vào, (tùy chọn) hình mẫu trên nút]
@@ -380,7 +399,8 @@
       });
 
       danhSoLai();
-      setTimeout(() => o.focus(), 0);
+      o.focus();                                              // chuyển con trỏ sang ô mới ngay
+      setTimeout(() => { if (document.activeElement !== o && !o.contains(document.activeElement)) o.focus(); }, 0);
       return o;
     }
 
@@ -492,7 +512,7 @@
       nut.textContent = 'Đang nộp…';
       const baiNop = { problem_id: deDangChon.id, cac_buoc: cacBuoc };
       if (lenhVe) baiNop.hinh_ve = lenhVe;   // chỉ gửi khi có vẽ hình
-      const { error } = await db.from('submissions').insert(baiNop);
+      const { data: moi, error } = await db.from('submissions').insert(baiNop).select('id').single();
       nut.disabled = false;
       nut.textContent = 'Nộp bài';
 
@@ -500,8 +520,32 @@
 
       lamMoiOGiai();
       xoaHinh();
-      thongBao('thong-bao', `✅ Đã nộp ${cacBuoc.length} bước. Phần chấm điểm sẽ có ở Giai đoạn 5.`, 'ok');
-      taiBaiDaNop();
+      thongBao('thong-bao', `⏳ Đã nộp ${cacBuoc.length} bước, đang chấm bài…`, 'tin');
+      await taiBaiDaNop();
+      await chamBai(moi.id);
+    }
+
+    // Gửi bài lên máy chủ để chấm, rồi hiện kết quả
+    async function chamBai(id) {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return;
+      try {
+        const r = await fetch(DIA_CHI_CHAM_BAI, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ id })
+        });
+        const kq = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(kq.loi || ('Máy chủ trả lỗi ' + r.status));
+        if (kq.diem === null || kq.diem === undefined) {
+          thongBao('thong-bao', '📝 ' + (kq.nhan_xet_chung || 'Bài đã được lưu, chưa có điểm.'), 'tin');
+        } else {
+          thongBao('thong-bao', `${kq.diem >= 8 ? '🎉' : kq.diem >= 5 ? '👍' : '💪'} Điểm của em: ${String(kq.diem).replace('.', ',')}/10. Xem nhận xét từng bước bên dưới.`, kq.diem >= 5 ? 'ok' : 'tin');
+        }
+      } catch (e) {
+        thongBao('thong-bao', 'Bài đã nộp nhưng chưa chấm được: ' + e.message + '. Em có thể bấm "Chấm ngay" ở bài đã nộp để thử lại.', 'loi');
+      }
+      await taiBaiDaNop();
     }
 
     async function taiBaiDaNop() {
@@ -511,21 +555,43 @@
 
       const { data, error } = await db
         .from('submissions')
-        .select('id, cac_buoc, hinh_ve, diem, created_at')
+        .select('id, cac_buoc, hinh_ve, diem, nhan_xet, created_at')
         .eq('problem_id', deDangChon.id)
         .order('created_at', { ascending: false });
 
       if (error || !data || data.length === 0) { khung.hidden = true; return; }
 
-      document.getElementById('ds-da-nop').innerHTML = data.map(bai => `
+      const DAU = { dung: '✓', sai: '✗', thieu: '!', chua_cham: '•' };
+      document.getElementById('ds-da-nop').innerHTML = data.map(bai => {
+        const nx = bai.nhan_xet || null;
+        const diem = bai.diem === null || bai.diem === undefined ? null : String(bai.diem).replace('.', ',');
+        const nhan = !nx ? '⏳ Chờ chấm' : diem === null ? '📝 Chờ thầy cô chấm' : `Điểm: ${diem}/10`;
+        const buoc = (bai.cac_buoc || []).map((b, i) => {
+          const tt = nx?.cac_buoc?.[i] || {};
+          const lop = tt.trang_thai || '';
+          return `<li class="${lop}"><span class="dau">${DAU[lop] || ''}</span>${latexThanhHTML(String(b))}` +
+            (tt.nhan_xet ? `<span class="nx-buoc">${anToan(tt.nhan_xet)}</span>` : '') + '</li>';
+        }).join('');
+        const chung = nx ? `<div class="nx-chung">
+            ${nx.nhan_xet_chung ? `<p>💬 ${anToan(nx.nhan_xet_chung)}</p>` : ''}
+            ${nx.goi_y ? `<p>💡 <b>Gợi ý:</b> ${anToan(nx.goi_y)}</p>` : ''}
+          </div>
+          ${nx.ghi_chu ? `<p class="ghi-chu">${anToan(nx.ghi_chu)}</p>` : ''}` : `<button class="nut-cham" data-id="${bai.id}">Chấm ngay</button>`;
+        return `
         <div class="nop">
           <div class="nop-head">
             <span>${new Date(bai.created_at).toLocaleString('vi-VN')}</span>
-            <b>${bai.diem === null ? '⏳ Chờ chấm' : 'Điểm: ' + bai.diem}</b>
+            <b class="diem">${nhan}</b>
           </div>
-          <ol>${(bai.cac_buoc || []).map(b => `<li>${latexThanhHTML(String(b))}</li>`).join('')}</ol>
+          <ol style="list-style:none;padding-left:0">${buoc}</ol>
           ${bai.hinh_ve ? `<div class="nop-hinh">${VeHinh.ve(bai.hinh_ve).svg}</div>` : ''}
-        </div>`).join('');
+          ${chung}
+        </div>`;
+      }).join('');
+      document.querySelectorAll('#ds-da-nop .nut-cham').forEach(n => n.addEventListener('click', () => {
+        n.disabled = true; n.textContent = 'Đang chấm…';
+        chamBai(Number(n.dataset.id));
+      }));
       khung.hidden = false;
     }
 
