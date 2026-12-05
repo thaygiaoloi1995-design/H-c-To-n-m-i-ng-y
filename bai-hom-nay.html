@@ -227,12 +227,7 @@
   <script>
     const TEN_DO_KHO = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' };
 
-    // Địa chỉ hàm chấm bài trên Netlify.
-    // Khi chạy thử bằng Live Server (127.0.0.1) thì gọi sang trang Netlify thật.
-    // NẾU ĐỔI TÊN TRANG NETLIFY, sửa link ở dòng dưới cho đúng.
-    const LINK_NETLIFY = 'https://strong-toffee-34d962.netlify.app';
-    const LA_MAY_NHA = ['127.0.0.1', 'localhost'].includes(location.hostname);
-    const DIA_CHI_CHAM_BAI = (LA_MAY_NHA ? LINK_NETLIFY : '') + '/api/cham-bai';
+    // Bài được chấm bởi hàm "cham-bai" chạy trên Supabase (Edge Function)
 
     // ===================================================================
     // BẢNG KÝ HIỆU: [tên hiện khi rê chuột, mã LaTeX chèn vào, (tùy chọn) hình mẫu trên nút]
@@ -530,13 +525,13 @@
       const { data: { session } } = await db.auth.getSession();
       if (!session) return;
       try {
-        const r = await fetch(DIA_CHI_CHAM_BAI, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-          body: JSON.stringify({ id })
-        });
-        const kq = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(kq.loi || ('Máy chủ trả lỗi ' + r.status));
+        // Gọi hàm cham-bai trên Supabase, tự gửi kèm phiên đăng nhập
+        const { data: kq, error } = await db.functions.invoke('cham-bai', { body: { id } });
+        if (error) {
+          let chiTiet = error.message;
+          try { const j = await error.context.json(); if (j && j.loi) chiTiet = j.loi; } catch (_) { /* giữ thông báo gốc */ }
+          throw new Error(chiTiet);
+        }
         if (kq.diem === null || kq.diem === undefined) {
           thongBao('thong-bao', '📝 ' + (kq.nhan_xet_chung || 'Bài đã được lưu, chưa có điểm.'), 'tin');
         } else {
